@@ -1,0 +1,199 @@
+---
+name: fivem-mlo-pipeline
+description: Build or fix a FiveM MLO (custom interior) for GTA V Enhanced from code - Blender + Sollumz to CodeWalker XML, mapscan xml2bin (from fivem-prop-workflow), Alchemist gen8 to gen9, the ytyp / ybn / placement ymap / _manifest.ymf an MLO needs with every flag explained, entity sets, timecycles, occlusion, an offline checker diffed against vanilla, and a symptom table. Use when making or fixing an MLO, interior collision ("peds fall through the floor", invisible walls), portals, rooms, scenery that disappears as the camera turns, players flickering inside, cutting doors or windows into a vanilla facade, an exterior replaced by a same-name ydr, a shared interior texture dictionary, or packaging an MLO change.
+---
+
+# FiveM MLO pipeline (GTA V Enhanced)
+
+An MLO is an interior archetype (ytyp `CMloArchetypeDef`: rooms, portals, entities) placed in the world by a ymap
+(`CMloInstanceDef`), with its own collision (ybn) and a manifest that ties them together. Build it from scripts so
+every change is a rebuild, and check offline before any game test.
+
+Shared GTA facts (Sollumz export, texture dictionaries, previews, gen9, Alchemist): `blender` skill,
+`references/gta5-sollumz.md`. Props (vanilla first, mapscan, custom archetypes, placement, removal, shaders):
+`fivem-prop-workflow`. Test in game with the `fivem-local-harness` skill.
+
+## Order of work (never ship a grey box)
+
+**GTA V's own assets first** (`fivem-prop-workflow`): vanilla archetypes as MLO entities, vanilla textures (exterior
+changes reuse the facade's own atlas). New models or textures only when nothing vanilla fits.
+
+1. **Layout in plain code:** a spec of rooms, doors and stairs, and a resolver for rooms, portals and stair plans that
+   asserts itself. Render plans and an exploded view, and agree them BEFORE building anything in game.
+2. **Real rooms:** floor, walls with door holes, ceiling, jambs, stairs, lights, vanilla textures. Render every room
+   and look at the renders before any game test.
+3. **Offline checker** must pass (below), then ONE game test covering everything. Streamed maps need a server restart
+   and a rejoin. Game tests are expensive; building is cheap.
+
+## File set (one MLO per building)
+
+| file | must have |
+|---|---|
+| `X.ytyp` CMloArchetypeDef | `physicsDictionary` = the MLO's own ybn name, as vanilla v_epsilonism does; empty means no collision at all. bb zero, as vanilla. `rooms[0]` = `limbo` (the outside). `attachedObjects` index each entity once. `portalCount` = portals touching that room. Room flags: see Flags. |
+| `X.ybn` | In **MLO-local** space. Every composite child needs the map collision flags (Collision below). Every walkable floor's collision material needs `room_id` = its room's index (limbo 0, first room 1); walls and props can stay 0, as vanilla does (v_epsilonism sets it on 1 of ~16 materials). Stairs: material flag `stairs` on a ramp. |
+| placement `.ymap` | `CMloInstanceDef`, LODTYPES_DEPTH_HD, `numExitPortals` = portals to limbo, `physicsDictionaries` lists the ybn name. Plain world-entity rotation is stored inverted, but CMloInstanceDef rotation is not. |
+| `_manifest.ymf` (write `.pso.xml`, then `mapscan xml2bin`) | `imapDependencies_2`: each placement ymap with `INTERIOR_DATA` and the ytyp as its itypDep. `itypDependencies_2`: the ytyp with `INTERIOR_DATA`. `Interiors`: Name = ybn name, Bounds = [ybn name]. This structure is copied from a working custom MLO (dons_lc_deli1); CodeWalker's Tools → generate manifest writes the same. |
+| `X_txd.ytd` | One shared dictionary. Archetypes name it in `textureDictionary`; Sollumz materials set `embedded = False`. Build it from exported vanilla ytd XML (copy the `<Item>` blocks and dds). |
+| `fxmanifest.lua` | `this_is_a_map 'yes'`, the stream folders, and `data_file 'DLC_ITYP_REQUEST' 'stream/X.ytyp'` when the ytyp must load before the ymap. |
+
+Shell drawables (walls, floors) attached to **limbo** are what Rockstar does: v_24_shell in v_franklinshouse's limbo
+(flags 1572864, lodDist 100), v_44_shell in v_michael's (18350080: shadows + Dont Render In Reflections). One shell drawable per room, attached to that room, made walls vanish as the player walked around in one build;
+rooms keep their portals, timecycle and collision room IDs either way.
+
+## Flags (Sollumz names)
+
+| Where | Value | Meaning |
+|---|---|---|
+| Room | 96 | Reduce Cars + Reduce Peds (32 + 64): no ambient traffic or peds spawned inside. Every v_franklinshouse room uses it |
+| Room | 104 | 96 + No Exterior Lights (8), as v_epsilonism's interior room |
+| Entity (shell, door, prop) | 1572864 | Bits 19 + 20: casts static and dynamic shadows |
+| Entity, vanilla prop | 1572866 | the above + Stream Low Priority (bit 1); lodDist -1, ORPHANHD |
+| Entity, v_epsilonism props | 18350082 | shadows + Stream Low Priority + Dont Render In Reflections (bit 24); 24 of its 38 entities; copy it for furniture |
+| Placement CMloInstanceDef | 1572872 | shadows + LOD In Parented YMAP (bit 3): 961 of 1745 vanilla placements; most of the rest (DLC-era) use 1572864 |
+| Portal | 8 | Disable Timecycle Modifier (bit 3): v_franklinshouse's window portals to limbo |
+| Portal | 64 | Hide When Door Closed (bit 6): v_epsilonism's door portal |
+| Portal | 8256 | Hide When Door Closed + Use Light Bleed (bit 13): v_franklinshouse's front-door portal |
+
+Names are Sollumz's (its `flagN` is bit N−1). When a value is unclear, read it in Sollumz's flag panel on a vanilla or known-good asset rather than decoding it by
+hand.
+
+## Rooms, portals, entity sets, timecycle
+
+- **Portals** are quads joining two rooms (or a room and limbo). Create them from inside to outside (Sollumz shows an
+  arrow; **Flip Direction** fixes a wrong one). Every room needs a chain of portals out to limbo, or it is never drawn
+  from outside. `numExitPortals` and limbo's `portalCount` = the portals to limbo (v_franklinshouse: 11 of 21).
+- A portal's `attachedObjects` holds what lives in the opening (a door). Mirrors and opaque portals are portal flags.
+- **Entity sets** group optional entities (furniture variants, upgrades). Scripts toggle them with
+  `ActivateInteriorEntitySet(interior, name)` then `RefreshInterior(interior)`. Get the interior with
+  `GetInteriorAtCoords`.
+- **Timecycle:** each room names a timecycle modifier (lighting and colour grade inside). Use a vanilla interior one
+  that fits (copy it from a similar vanilla interior with `mapscan arch`).
+- **Occluders:** world occluders (box or model) in the area's ymaps can hide your interior or the street behind it.
+  Edit them locally, only where measured blockers are.
+
+## Collision
+
+Sollumz leaves composite flags empty. Set them on every child, or peds and cars fall through. These are Sollumz's
+**General (Default)** flag preset, as vanilla v_epsilonism's collision carries; stairs use the Stair presets, and
+vanilla also has ped-only children:
+
+- `composite_flags1`: `MAP_WEAPON, MAP_DYNAMIC, MAP_ANIMAL, MAP_COVER, MAP_VEHICLE`
+- `composite_flags2`: `VEHICLE_NOT_BVH, VEHICLE_BVH, PED, RAGDOLL, ANIMAL, ANIMAL_RAGDOLL, OBJECT, PLANT, PROJECTILE,
+  EXPLOSION, FORKLIFT_FORKS, TEST_WEAPON, TEST_CAMERA, TEST_AI, TEST_SCRIPT, TEST_VEHICLE_WHEEL, GLASS`
+
+The game decides which room a ped is in from the collision under its feet (Sollumz's interior tutorial gives each
+room's floor its own material for this). With room ID 0 under your feet it thinks you are outside and draws none of
+the interior: you see the exterior's back faces, or the street through the walls.
+
+Exterior dressing (a deck, roof props) is ordinary world props: `fivem-prop-workflow`.
+
+## Toolchain
+
+- **mapscan** (`fivem-prop-workflow`, `scripts/mapscan`): `find` / `export` / `tex` for vanilla props and textures,
+  `near` for what a site already has, `xml2bin` / `bin2xml` (no game needed).
+- Blender + Sollumz → CodeWalker XML → `mapscan xml2bin` → gen8 → Alchemist → gen9 in `stream_enhanced/`. Sollumz 2.8+
+  can also write binaries directly (`gta5-sollumz.md`).
+- Keep `stream_enhanced`, the ytyp registration and `_manifest.ymf` consistent, and recheck dependencies whenever a
+  name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
+  render or a ray test can't prove FiveM visibility.
+- An exterior ydr re-streamed under its vanilla name replaces the vanilla one (this is how doors are cut into a facade).
+  Remove the cut faces from the exterior collision too, from the stock collision ybn, and from occluders. Vehicles
+  collide with a separate `hi@<name>.ybn` (found in a build, not in public docs): strip it too, or cars stop at an invisible wall in front of a garage door.
+- Removing vanilla props round the site, interior-ytyp archetypes as dependencies, and shaders for custom pieces:
+  `fivem-prop-workflow`.
+
+## Symptoms → causes
+
+| In game | Usual cause |
+|---|---|
+| Peds or cars fall through the floor | Composite flags empty, or a ybn not named in `physicsDictionary` / `physicsDictionaries` / the manifest `Interiors`. |
+| Inside looks like outside (street through walls, exterior back faces) | Collision `room_id` 0 under your feet. |
+| Invisible wall | Exterior or `hi@` collision still covers the opening; a room footprint bigger than the shell (the exterior's wall is inside the room); embedded prop collision; a door with no swing room. |
+| Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
+| Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
+| Enhanced client crash near the MLO | > 127 geometries in a model, gen8 files in `stream_enhanced/`, or citizenfx/rfc#457: a custom MLO instance streamed from a resource ymap crashes Enhanced, and dropping its `DLC_ITYP_REQUEST` line stops the crash (open and triaged as of Oct 2026: check the current status). |
+| Props missing | Archetype from an unloaded interior ytyp (add the itypDep), or a typo in the archetype name. |
+| Magenta or black props in previews only | The texture lives in a shared ytd: `mapscan tex` it and load it for the preview (`gta5-sollumz.md`). |
+| Ambient peds or cars spawn inside | Room flags lack Reduce Peds / Reduce Cars (96). |
+
+## Offline checker
+
+Diff the structure against vanilla v_epsilonism and a working custom MLO, then **cast rays at the collision**. Check:
+
+- a floor under 5 points of every room, with the right room ID;
+- the foot, landing, top and mid-flight of every stair;
+- nothing solid across any portal;
+- street doors open through the exterior and stock collision, in world space.
+
+Also worth checking (each one has caught a real mistake):
+
+- **Rooms inside the shell:** a ray from each room's centre to each corner must not cross the exterior's collision.
+  Footprints measured off renders were up to 1 m too big, which puts the exterior wall inside the room as an invisible
+  wall. Measure walls with collision rays.
+- **Furniture:** every prop a known vanilla archetype (bbox from `mapscan find`), its rotated bbox inside its room, none
+  in a 0.8 m zone in front of a door, no two floor-standing props overlapping (rugs exempt).
+- **Windows:** glass collision in every window portal; window portals are exempt from the open-doorway checks.
+- **Exterior faces poking into rooms:** vanilla frames reach 2–4 cm behind a facade and show through room walls as
+  slivers. Test exterior face vertices against each room volume, and also faces crossing a room with no vertex inside.
+
+## Fixing an existing MLO
+
+1. Find the resource (PowerShell `-LiteralPath` for bracketed folders). Diff it against its latest build or staging
+   copy: an old patch zip may hold only part of the map. Save a baseline outside the repo, including any blend you
+   will change.
+2. Reuse measured CodeWalker exports, layout data and existing builders. Record world origin, yaw, footprint, floor,
+   openings, room IDs and portal winding. The HUD shows the player's position, not the camera's.
+3. Keep working entrances and surrounding geometry, and diagnose before changing anything (Symptoms above). For moving
+   panels and windows: separate player containment from interaction rays, check the dynamic object and the static
+   collision in both states, throttle distant work, and clean up on resource stop.
+4. Say "untested in-game" until someone has checked it in game.
+
+## Real windows in a vanilla facade
+
+- Vanilla windows are painted, but the pane is usually its own material and shader. Shop windows have layers (decal,
+  fake display boxes, shutters, backing). Probe the faces in the window box, then delete ONLY those materials. Frames
+  and reveals stay, so from the street it looks the same.
+- Inside: a hole in the room wall, a reveal from the wall to the old pane plane, a sill, a 1 cm `glass.sps` pane,
+  shoot-through glass collision with the room's ID, and a portal room → limbo at the wall. Cut the same boxes from the
+  lit-window emissive model too, or panes glow at night.
+- Half-painted windows (a painted blind): the blind is a shallow layer up to ~4 cm in front of the pane in the facade's
+  ordinary material. Cut every face wholly inside a slab from pane −3 cm to pane +6 cm, with no material filter, and
+  build your own frame. Barred windows: the bars are painted on the pane; cut it and build real bars.
+- A new window in a plain wall: cut through a slab from the pane to the outer face (+3 cm), then build the outer
+  reveal and a sill in a vanilla concrete texture.
+- Slice by overlap, delete by centre: slice every face whose depth range overlaps the slab. A face-centre test misses
+  big, slightly slanted wall triangles and leaves a wedge in the hole. Facades skew a few cm, so probe the pane depth
+  at both ends of a wide window.
+- After cutting, list painted-pane faces still inside any window box (a build gate: 0), and diff before/after
+  elevation renders whenever the cutter changes.
+- Facade renovation without new textures: re-tile bare cells by copying an intact cell's UVs. Turn a derelict region
+  into plain wall by re-materialing it to another vanilla texture with planar UVs, one repeat over the full height.
+
+## Doors
+
+- A door is a vanilla door archetype placed as an MLO entity (flags 1572864, lodDist -1), listed ONLY in its portal's
+  `attachedObjects`, as v_franklinshouse does.
+- Vanilla swing doors: specialAttribute usually 7 (some are 0), archetype flags 604110848 (Dynamic + Enable Door Physics + Use Ambient Scale) or 67239936 (the same without Ambient Scale: v_franklinshouse's front door), origin at the hinge, leaf along ±x, about
+  1.30 × 2.30 m. Scale them (scaleXY / scaleZ) to fit an opening. Note each model's hinge side and bbMin.z.
+- Roller or garage door with no vanilla model that fits: cut the panel out of the facade's own faces (keep the box,
+  drop unused materials or every exterior texture gets embedded). Move the origin to the panel centre, add an embedded
+  bounds box (as prop_com_gar_door_01), and ship it as its own archetype (specialAttribute 5, flags 604110848, the
+  exterior's txd). Confirm in game which way the leaf travels.
+
+## Furniture
+
+Place vanilla props as MLO entities in their room's `attachedObjects` (each entity in exactly one room or portal),
+using the placement helpers in `fivem-prop-workflow`. Room entities store rotation inverted, like world CEntityDefs;
+only the `CMloInstanceDef` placement is not inverted.
+
+## Packaging
+
+Build into a fresh staging folder. Before packaging, re-diff the live resource against your baseline and keep anyone's
+concurrent edits. Ship only the changed resource files (verify the contents byte for byte; no build scripts, backups
+or agent files) plus a short in-game checklist. Map resources restart cleanly only on an empty server.
+
+## In-game test
+
+`fivem-local-harness` skill: restart the server, rejoin, set a fixed time of day, teleport about 1 m above the floor,
+aim, screenshot. Check at night too (emissives, timecycle), cross every threshold both ways, and rotate fully in each
+room.
