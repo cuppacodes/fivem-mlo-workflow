@@ -1,9 +1,9 @@
 ---
-name: fivem-mlo-pipeline
+name: fivem-mlo-workflow
 description: Build or fix a FiveM MLO (custom interior) for GTA V Enhanced from code - Blender + Sollumz to CodeWalker XML, mapscan xml2bin (from fivem-prop-workflow), Alchemist gen8 to gen9, the ytyp / ybn / placement ymap / _manifest.ymf an MLO needs with every flag explained, entity sets, timecycles, occlusion, an offline checker diffed against vanilla, and a symptom table. Use when making or fixing an MLO, interior collision ("peds fall through the floor", invisible walls), portals, rooms, scenery that disappears as the camera turns, players flickering inside, cutting doors or windows into a vanilla facade, an exterior replaced by a same-name ydr, a shared interior texture dictionary, or packaging an MLO change.
 ---
 
-# FiveM MLO pipeline (GTA V Enhanced)
+# FiveM MLO workflow (GTA V Enhanced)
 
 An MLO is an interior archetype (ytyp `CMloArchetypeDef`: rooms, portals, entities) placed in the world by a ymap
 (`CMloInstanceDef`), with its own collision (ybn) and a manifest that ties them together. Build it from scripts so

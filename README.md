@@ -1,4 +1,4 @@
-# fivem-mlo-pipeline
+# fivem-mlo-workflow
 
 MLO interiors for FiveM / GTA V Enhanced from code: the ytyp / ybn / placement ymap / _manifest.ymf set with every flag named, rooms, portals, entity sets, collision, cutting doors and windows into vanilla facades, an offline checker, and a symptom table.
 
@@ -8,10 +8,10 @@ it reads fine as a plain guide too.
 ## Install
 
 ```bash
-git clone https://github.com/cuppacodes/fivem-mlo-pipeline ~/.claude/skills/fivem-mlo-pipeline
+git clone https://github.com/cuppacodes/fivem-mlo-workflow ~/.claude/skills/fivem-mlo-workflow
 ```
 
-The skill folder must be named `fivem-mlo-pipeline`.
+The skill folder must be named `fivem-mlo-workflow`.
 
 ## Companion skills
 
@@ -19,7 +19,7 @@ These skills point at each other by name; install the ones you need:
 
 - [blender](https://github.com/cuppacodes/blender-skill)
 - [fivem-prop-workflow](https://github.com/cuppacodes/fivem-prop-workflow)
-- [fivem-vehicle-pipeline](https://github.com/cuppacodes/fivem-vehicle-pipeline)
+- [fivem-vehicle-workflow](https://github.com/cuppacodes/fivem-vehicle-workflow)
 
 Rockstar's way is the default: check a vanilla asset instead of guessing. Keep game dumps out of repos (they are
 Rockstar's data).
