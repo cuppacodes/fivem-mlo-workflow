@@ -161,6 +161,18 @@ Place vanilla props as MLO entities in their room's `attachedObjects` (each enti
 using the placement helpers in `fivem-prop-workflow`. Room entities store rotation inverted, like world CEntityDefs;
 only the `CMloInstanceDef` placement is not inverted.
 
+- **Ceiling fittings:** a vanilla lamp can carry its own lights (`<Lights>` in its exported ydr XML). The apartment
+  downlight `apa_mp_h_ceiling_light_02` has 7, so a house full of them adds over a thousand light entities to the
+  MLO's own lights. Light the rooms with the MLO's lights and dress the ceilings with light-free fittings, each
+  topped 3 mm under the ceiling (z = ceiling − bbMax.z − 0.003). Examples: `v_med_cor_downlight` (0.33 m, flush),
+  `ch_prop_ch_lamp_ceiling_03a` (0.73 × 1.47 m panel), `v_ind_v_recycle_lamp1` (1.65 m strip).
+- **Wall art:** `apa_mp_h_acc_artwalll_0N` (2.25 × 2.32 m), `apa_mp_h_acc_artwallm_0N` (1.37 × 1.36 m) and
+  `apa_p_h_acc_artwalls_0N` (framed shirts) have their origin at the back centre and face −y. Hang each piece on a
+  room's widest clear wall: 0.3 m from corners, 0.25 m from openings, and nothing within 0.5 m of the wall at the
+  canvas's height (a sofa or headboard below it is fine). Use the large size only in big, high rooms.
+- **Skirting:** a 10 cm × 1.5 cm white strip (`mh_v_solidwhite_d`, v_2_txd) round the walls, broken at every
+  opening that reaches the floor. Furniture kept 2 cm off the walls clears it.
+
 ## Toolchain
 
 - **mapscan** (`fivem-prop-workflow`, `scripts/mapscan`): `find` / `export` / `tex` for vanilla props and textures,
