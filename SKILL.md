@@ -298,3 +298,14 @@ room.
 
 Before you hand back or call it done, run the `stop-check` skill (if installed): fix every checker finding, log error
 and defect you saw, or list it as open with a reason and who decides.
+
+## Publishing an MLO that edits vanilla buildings
+
+A cut exterior, stripped collision, edited ymaps and copied textures are Rockstar's data: publish source only.
+
+- Git-ignore the streamed folder and every export. List the needed game files **by name** in a json, and ship a
+  `fetch.py` that pulls them with `mapscan` (`export`, `tex`, `find`, `prefix`) from the builder's own game.
+- `prefix` matches the start of a file name: the heist copies of a block's ymaps are `hei_<name>`, so ask for both.
+- Remove machine paths (tool defaults come from env vars) and private resource names; custom parts as a submodule.
+- Before pushing: clone to an empty folder, follow your own README there and run the full build. This finds the
+  game files your working copy has and the fetch list misses.
