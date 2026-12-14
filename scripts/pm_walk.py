@@ -9,6 +9,7 @@ shown (rooms, portals and collision hidden), with the side panels off.
 Writes <outdir>/<room>_<k>.png (1000 px) and sheet_<n>.png contact sheets of 6 shots (needs Pillow).
 """
 import json, math, os, sys
+sys.dont_write_bytecode = True                              # no __pycache__ in the skill folder
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pm  # noqa: E402  (this folder's pm.py: Polymorph's client and the screenshot helper)
