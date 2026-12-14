@@ -224,7 +224,8 @@ it a step. Also worth checking (each one has caught a real mistake):
   Footprints measured off renders were up to 1 m too big, which puts the exterior wall inside the room as an invisible
   wall. Measure walls with collision rays.
 - **Furniture:** every prop a known vanilla archetype (bbox from `mapscan find`), its rotated bbox inside its room, none
-  in a 0.8 m zone in front of a door, no two floor-standing props overlapping (rugs exempt).
+  in a 0.8 m zone in front of a door, nothing reaching 0.3 m above a window's sill within 0.5 m in front of it, no two
+  floor-standing props overlapping (rugs exempt).
 - **Windows:** glass collision in every window portal; window portals are exempt from the open-doorway checks.
 - **Door gaps between two buildings:** a doorway through a party wall leaves a gap between the two rooms' walls, and
   the stock exterior's party wall runs through it (a black band across the opening in game). The room-volume test
