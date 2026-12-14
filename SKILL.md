@@ -155,6 +155,19 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
 - A garage-type leaf opens only through the DoorSystem: register it at the leaf entity's world origin (WHIP:
   `EnsureDoors`, which gives a garage-sized model the "Open Garage" prompt). Without that it stays shut, with no prompt.
 
+## Stairs
+
+- Each flight: solid steps (a tread and a riser per step) over a sloped soffit, and one `stairs` ramp in collision
+  from the first nosing to the landing.
+- Stacked dogleg stairs: a closed spine wall between the two flights, from the floor to the next landing. Where one
+  storey's half landing is deeper than the one below, raise the spine below to the underside of that landing.
+  Otherwise it leaves a ledge and an open slot that read as a broken corner.
+- Treads and landings in the floors' own wood or stone. A busy striped tread texture turns a landing into a dark mass.
+- A handrail on the outer wall of every flight, 0.9 m above the nosings, on brackets about every 1.2 m. Put a
+  balustrade round the drop at the top landing.
+- Review each stair from every landing, looking up and down the flight, and from under each half landing. Builds go
+  wrong at the corners where flights, spine and landings meet.
+
 ## Furniture
 
 Place vanilla props as MLO entities in their room's `attachedObjects` (each entity in exactly one room or portal),
