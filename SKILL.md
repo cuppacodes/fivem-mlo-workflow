@@ -130,6 +130,10 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
   build your own frame. Barred windows: the bars are painted on the pane; cut it and build real bars.
 - A new window in a plain wall: cut through a slab from the pane to the outer face (+3 cm), then build the outer
   reveal and a sill in a vanilla concrete texture.
+- **A facade's own jambs often stop short of the pane** (1–22 cm out, in one build on 25 of 42 windows), so a reveal
+  that ends at the pane leaves slots beside the frame where the sky shows through the wall. Measure each edge with
+  rays and line it from the pane out to the facade in the frame's material, 1 cm past the corners. Cast in the site
+  frame: Blender's BVH is float32 and loses millimetres at world coordinates.
 - Slice by overlap, delete by centre: slice every face whose depth range overlaps the slab. A face-centre test misses
   big, slightly slanted wall triangles and leaves a wedge in the hole. Facades skew a few cm, so probe the pane depth
   at both ends of a wide window.
@@ -151,8 +155,10 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
 - Roller or garage door with no vanilla model that fits: cut the panel out of the facade's own faces (keep the box,
   drop unused materials or every exterior texture gets embedded). Move the origin to the panel centre, add an embedded
   bounds box (as prop_com_gar_door_01), and ship it as its own archetype (specialAttribute 5, flags 604110848, the
-  exterior's txd). Confirm in game which way the leaf travels. Sollumz's specialAttribute enum: 5 garage door,
-  7 normal door, 8 sliding door, 9 barrier, 10 vertical sliding door, 12 rail-crossing door, 14 single-axis rotation.
+  exterior's txd). With embedded bounds the archetype's `physicsDictionary` must be the drawable's own name: an empty
+  one leaves them unloaded and the door never moves (make the checker fail on it). Confirm in game which way the leaf
+  travels. Sollumz's specialAttribute enum: 5 garage door, 7 normal door, 8 sliding door, 9 barrier, 10 vertical
+  sliding door, 12 rail-crossing door, 14 single-axis rotation.
 - A garage-type leaf opens only through the DoorSystem: register it at the leaf entity's world origin (WHIP:
   `EnsureDoors`, which gives a garage-sized model the "Open Garage" prompt). Without that it stays shut, with no prompt.
 
@@ -198,6 +204,10 @@ only the `CMloInstanceDef` placement is not inverted.
   opening or runs into a prop.
 - **Skirting:** a 10 cm × 1.5 cm white strip (`mh_v_solidwhite_d`, v_2_txd) round the walls, broken at every
   opening that reaches the floor. Furniture kept 2 cm off the walls clears it.
+- **Flow:** a doorway check isn't enough. Render the view from 30 cm inside every doorway (eye height, looking in)
+  and look at what you walk into: a table, armchair or counter end in the walking line, a wardrobe, jukebox or tall
+  plant right beside the jamb. Put tall things at the far side, keep a clear walk between each pair of doors, and
+  group seats to face whoever comes in.
 
 ## Toolchain
 
@@ -207,6 +217,8 @@ only the `CMloInstanceDef` placement is not inverted.
   can also write binaries directly (`gta5-sollumz.md`).
 - Alchemist's bulk run has hung on a single file with no error: run it under a timeout, then convert any file
   missing from the output folder on its own.
+- A resource under `[maps]` has glob brackets in its path: `glob.glob` on it silently matches nothing. Wrap the
+  folder in `glob.escape`.
 - Keep `stream_enhanced`, the ytyp registration and `_manifest.ymf` consistent, and recheck dependencies whenever a
   name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
   render or a ray test can't prove FiveM visibility.
@@ -247,6 +259,9 @@ it a step. Also worth checking (each one has caught a real mistake):
   misses it: test each gap box too, and cut those faces out of the exterior.
 - **Exterior faces poking into rooms:** vanilla frames reach 2–4 cm behind a facade and show through room walls as
   slivers. Test exterior face vertices against each room volume, and also faces crossing a room with no vertex inside.
+- **Sky slivers round windows:** from points inside each room, rays at points along each opening's sides and head on
+  the pane plane, skipping glass and back faces; a ray that reaches the sky after crossing the facade's street face
+  from behind, more than 2 cm outside the opening, is a slot the player sees.
 
 ## Symptoms → causes
 
