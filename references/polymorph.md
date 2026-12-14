@@ -114,7 +114,7 @@ app.ImportMlo(r"C:\scratch\mlo_copy\my_int.ytyp")   # drawables, ytd and ybn nex
 `gta.check` checks a scene authored in Polymorph (shell in limbo, closed inward rooms, overlaps, names, vertex colours,
 DDS size and mips). It does not read ybn room IDs, portal flags, entity sets, `_manifest.ymf` or archetype
 dependencies, so it cannot certify an MLO built elsewhere: keep the build's own offline checker
-(`fivem-mlo-workflow`).
+([SKILL.md](../SKILL.md), Offline checker).
 
 ## When to use it, when not
 
@@ -122,7 +122,7 @@ dependencies, so it cannot certify an MLO built elsewhere: keep the build's own 
 |---|---|
 | A look at a resource in its real street, without starting FiveM | MAP mode + camera + `shot` |
 | Which room ID each collision piece carries, as a picture | ImportMlo + `scene.list` |
-| Whether peds/cars collide, floors under every room, doors clear | your own ray audit on the ybn XML (`fivem-mlo-workflow`) |
+| Whether peds/cars collide, floors under every room, doors clear | your own ray audit on the ybn XML ([SKILL.md](../SKILL.md), Offline checker) |
 | The truth in game (overrides, gen9, door physics, lighting) | the game (`fivem-local-harness`) |
 | Photo-real render of a Polymorph scene | `render.photo` (needs Blender installed; output in `Pictures\Polymorph`) |
 

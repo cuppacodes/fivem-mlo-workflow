@@ -21,7 +21,7 @@ changes reuse the facade's own atlas). New models or textures only when nothing 
 1. **Layout in plain code:** a spec of rooms, doors and stairs, and a resolver for rooms, portals and stair plans that
    asserts itself. Render plans and an exploded view, and agree them BEFORE building anything in game.
 2. **Real rooms:** floor, walls with door holes, ceiling, jambs, stairs, lights, vanilla textures. Render every room
-   and look at the renders before any game test.
+   and look at the renders, and at the build in its street (Polymorph, Toolchain), before any game test.
 3. **Offline checker** must pass (below), then ONE game test covering everything. Streamed maps need a server restart
    and a rejoin. Game tests are expensive; building is cheap.
 
@@ -91,89 +91,24 @@ the interior: you see the exterior's back faces, or the street through the walls
 
 Exterior dressing (a deck, roof props) is ordinary world props: `fivem-prop-workflow`.
 
-## Toolchain
+## Inside a vanilla building
 
-- **mapscan** (`fivem-prop-workflow`, `scripts/mapscan`): `find` / `export` / `tex` for vanilla props and textures,
-  `near` for what a site already has, `xml2bin` / `bin2xml` (no game needed).
-- Blender + Sollumz → CodeWalker XML → `mapscan xml2bin` → gen8 → Alchemist → gen9 in `stream_enhanced/`. Sollumz 2.8+
-  can also write binaries directly (`gta5-sollumz.md`).
-- Keep `stream_enhanced`, the ytyp registration and `_manifest.ymf` consistent, and recheck dependencies whenever a
-  name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
-  render or a ray test can't prove FiveM visibility.
-- An exterior ydr re-streamed under its vanilla name replaces the vanilla one (this is how doors are cut into a facade).
-  Remove the cut faces from the exterior collision too, from the stock collision ybn (and its `hi@<name>.ybn`
-  twin), and from occluders. Who collides with a child is in its `composite_flags2`, so read it instead of assuming:
-  `PED` = peds, `VEHICLE_BVH` / `VEHICLE_NOT_BVH` = cars, `MAP_WEAPON` only = bullets and the camera. At one Vinewood
-  site the stock `hw1_01_0.ybn` carried peds and cars and `hi@hw1_01_0.ybn` only weapons and camera.
-- **Strip by clipping, not by centroid.** Deleting every stock triangle whose centre falls in the footprint (plus a
-  margin) took the pavement and kerb round the building with it (no collision in front of a shop). Clip ground
-  triangles (normal z > ~0.45, low z) against each ground-floor room outline and keep the pieces outside; delete
-  only walls and roofs by centroid. Then compare the outside ground with vanilla's: a ray grid round the site, peds
-  and cars separately, flagged where the ground is gone or drops more than 15 cm.
-- **A vanilla interior at the same spot** (the shell you reuse often had one) can be placed by several ymaps: the
-  base `<area>_interior_<mlo>_milo_.ymap` and DLC copies (`hei_…`, patchday ones). Empty every copy (an override
-  under the same name with `<entities />`), or its door and its box-pile collision stay inside your rooms ("the old
-  door shows when mine opens"). `mapscan find` the `_milo_` name to list them all.
-- **Polymorph** ([references/polymorph.md](references/polymorph.md), client `scripts/pm.py`): a free editor with a
-  local API. Use it to look at a stream folder over the real street without starting the game, and to import an
-  MLO's ytyp and list its .ybn collision per material and room ID. It does not load .ybn in MAP mode, it draws
-  vanilla interiors from the game archives regardless of your overrides, and its checker only covers scenes built in
-  it: keep the offline checker below as the gate.
-- Removing vanilla props round the site, interior-ytyp archetypes as dependencies, and shaders for custom pieces:
-  `fivem-prop-workflow`.
+Most MLOs go into an existing exterior. Three things of the old building stay in the game unless you take them out:
 
-## Symptoms → causes
-
-| In game | Usual cause |
-|---|---|
-| Peds or cars fall through the floor | Composite flags empty, or a ybn not named in `physicsDictionary` / `physicsDictionaries` / the manifest `Interiors`. |
-| Inside looks like outside (street through walls, exterior back faces) | Collision `room_id` 0 under your feet. |
-| Invisible wall | Exterior or `hi@` collision still covers the opening; a room footprint bigger than the shell (the exterior's wall is inside the room); embedded prop collision; a door with no swing room. |
-| Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
-| Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
-| Enhanced client crash near the MLO | > 127 geometries in a model, gen8 files in `stream_enhanced/`, or citizenfx/rfc#457: a custom MLO instance streamed from a resource ymap crashes Enhanced, and dropping its `DLC_ITYP_REQUEST` line stops the crash (open and triaged as of Oct 2026: check the current status). |
-| Props missing | Archetype from an unloaded interior ytyp (add the itypDep), or a typo in the archetype name. |
-| Magenta or black props in previews only | The texture lives in a shared ytd: `mapscan tex` it and load it for the preview (`gta5-sollumz.md`). |
-| Ambient peds or cars spawn inside | Room flags lack Reduce Peds / Reduce Cars (96). |
-
-## Offline checker
-
-Diff the structure against vanilla v_epsilonism and a working custom MLO, then **cast rays at the collision**. Check:
-
-- a floor under 5 points of every room, with the right room ID;
-- the foot, landing, top and mid-flight of every stair;
-- nothing solid across any portal;
-- street doors open through the exterior and stock collision, in world space.
-
-Also worth checking (each one has caught a real mistake):
-
-- **Rooms inside the shell:** a ray from each room's centre to each corner must not cross the exterior's collision.
-  Footprints measured off renders were up to 1 m too big, which puts the exterior wall inside the room as an invisible
-  wall. Measure walls with collision rays.
-- **Furniture:** every prop a known vanilla archetype (bbox from `mapscan find`), its rotated bbox inside its room, none
-  in a 0.8 m zone in front of a door, no two floor-standing props overlapping (rugs exempt).
-- **Windows:** glass collision in every window portal; window portals are exempt from the open-doorway checks.
-- **Outside ground and thresholds** (world space, every source together: stock, `hi@`, neighbours' ybns that reach
-  the site, exterior, MLO): rays down on a grid round the site, compared with vanilla's own collision; rays along
-  every street door from 0.5 m outside to 1.2 m inside, flagging a step up of more than 0.3 m for peds or 0.15 m for
-  cars (garage doors only). A lone sliver from a door leaf's own bound is noise: compare with both neighbours.
-- **Door gaps between two buildings:** a doorway through a party wall leaves a gap between the two rooms' walls, and
-  the stock exterior's party wall runs through it (a black band across the opening in game). The room-volume test
-  misses it: test each gap box too, and cut those faces out of the exterior.
-- **Exterior faces poking into rooms:** vanilla frames reach 2–4 cm behind a facade and show through room walls as
-  slivers. Test exterior face vertices against each room volume, and also faces crossing a room with no vertex inside.
-
-## Fixing an existing MLO
-
-1. Find the resource (PowerShell `-LiteralPath` for bracketed folders). Diff it against its latest build or staging
-   copy: an old patch zip may hold only part of the map. Save a baseline outside the repo, including any blend you
-   will change.
-2. Reuse measured CodeWalker exports, layout data and existing builders. Record world origin, yaw, footprint, floor,
-   openings, room IDs and portal winding. The HUD shows the player's position, not the camera's.
-3. Keep working entrances and surrounding geometry, and diagnose before changing anything (Symptoms above). For moving
-   panels and windows: separate player containment from interaction rays, check the dynamic object and the static
-   collision in both states, throttle distant work, and clean up on resource stop.
-4. Say "untested in-game" until someone has checked it in game.
+- **The exterior model.** Re-stream its ydr under the vanilla name to replace it (this is how doors and windows are
+  cut into a facade: next two sections), and cut the same faces from the exterior's own collision and from occluders.
+- **The stock collision** round it: the area's collision ybn, its `hi@<name>.ybn` twin, and neighbours' ybns that
+  reach the site. Who collides with a child is in its `composite_flags2`; read it rather than assume: `PED` = peds,
+  `VEHICLE_BVH` / `VEHICLE_NOT_BVH` = cars, `MAP_WEAPON` alone = bullets and the camera. At one Vinewood site the
+  stock `hw1_01_0.ybn` carried peds and cars, and `hi@hw1_01_0.ybn` only weapons and camera.
+  **Strip it by clipping, not by centroid:** deleting every triangle whose centre fell in the footprint plus a margin
+  took the pavement and kerb with it (no collision in front of the shop). Clip ground triangles (normal z > ~0.45,
+  near street level) against each ground-floor room outline, chamfers included, and keep the pieces outside; delete
+  walls and roofs by centroid. The outside-ground check (Offline checker) proves it.
+- **A vanilla interior at the same spot** (reused shells often had one, e.g. v_epsilonism in hw1_01). Several ymaps
+  can place it: the base `<area>_interior_<mlo>_milo_.ymap` and DLC copies (`hei_…`, patchday). Emptying only the
+  `hei_` copy left its door and box-pile collision inside the new rooms in one build ("the old door shows when mine
+  opens"). `mapscan find` the `_milo_` name and override every copy with `<entities />`.
 
 ## Real windows in a vanilla facade
 
@@ -219,6 +154,80 @@ Also worth checking (each one has caught a real mistake):
 Place vanilla props as MLO entities in their room's `attachedObjects` (each entity in exactly one room or portal),
 using the placement helpers in `fivem-prop-workflow`. Room entities store rotation inverted, like world CEntityDefs;
 only the `CMloInstanceDef` placement is not inverted.
+
+## Toolchain
+
+- **mapscan** (`fivem-prop-workflow`, `scripts/mapscan`): `find` / `export` / `tex` for vanilla props and textures,
+  `near` for what a site already has, `xml2bin` / `bin2xml` (no game needed).
+- Blender + Sollumz → CodeWalker XML → `mapscan xml2bin` → gen8 → Alchemist → gen9 in `stream_enhanced/`. Sollumz 2.8+
+  can also write binaries directly (`gta5-sollumz.md`).
+- Keep `stream_enhanced`, the ytyp registration and `_manifest.ymf` consistent, and recheck dependencies whenever a
+  name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
+  render or a ray test can't prove FiveM visibility.
+- **Polymorph** (a free editor with a local API; [references/polymorph.md](references/polymorph.md), client
+  `scripts/pm.py`): open a copy of the gen8 build output over the real street and screenshot it from any camera, or
+  import the MLO's ytyp to list its .ybn collision per material and room ID. It skips .ybn in MAP mode, draws vanilla
+  interiors from the game archives whatever your overrides say, and its `gta.check` only covers scenes built in it:
+  it shows you things, the offline checker stays the gate.
+- Removing vanilla props round the site, interior-ytyp archetypes as dependencies, and shaders for custom pieces:
+  `fivem-prop-workflow`.
+
+## Offline checker
+
+Diff the structure against vanilla v_epsilonism and a working custom MLO, then **cast rays at the collision**. Check:
+
+- a floor under 5 points of every room, with the right room ID;
+- the foot, landing, top and mid-flight of every stair;
+- nothing solid across any portal;
+- street doors open through the exterior and stock collision, in world space: rays along each from 0.5 m outside to
+  1.2 m inside, no step up over 0.3 m for peds or 0.15 m for cars (garage doors);
+- when stock collision was stripped, the outside ground against vanilla's: rays down on a grid round the site through
+  every source together (stock, `hi@`, neighbours, exterior, MLO), peds and cars apart, flagged where the ground is
+  gone or drops more than 15 cm.
+
+A door leaf's own bound shows up as a lone sliver on one threshold ray: compare with both neighbours before calling
+it a step. Also worth checking (each one has caught a real mistake):
+
+- **Rooms inside the shell:** a ray from each room's centre to each corner must not cross the exterior's collision.
+  Footprints measured off renders were up to 1 m too big, which puts the exterior wall inside the room as an invisible
+  wall. Measure walls with collision rays.
+- **Furniture:** every prop a known vanilla archetype (bbox from `mapscan find`), its rotated bbox inside its room, none
+  in a 0.8 m zone in front of a door, no two floor-standing props overlapping (rugs exempt).
+- **Windows:** glass collision in every window portal; window portals are exempt from the open-doorway checks.
+- **Door gaps between two buildings:** a doorway through a party wall leaves a gap between the two rooms' walls, and
+  the stock exterior's party wall runs through it (a black band across the opening in game). The room-volume test
+  misses it: test each gap box too, and cut those faces out of the exterior.
+- **Exterior faces poking into rooms:** vanilla frames reach 2–4 cm behind a facade and show through room walls as
+  slivers. Test exterior face vertices against each room volume, and also faces crossing a room with no vertex inside.
+
+## Symptoms → causes
+
+| In game | Usual cause |
+|---|---|
+| Peds or cars fall through the floor | Composite flags empty, or a ybn not named in `physicsDictionary` / `physicsDictionaries` / the manifest `Interiors`. |
+| Inside looks like outside (street through walls, exterior back faces) | Collision `room_id` 0 under your feet. |
+| Invisible wall | Exterior or stock collision still covers the opening (check every child's flags, `hi@` included); a room footprint bigger than the shell (the exterior's wall is inside the room); embedded prop collision; a door with no swing room. |
+| Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
+| Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
+| Enhanced client crash near the MLO | > 127 geometries in a model, gen8 files in `stream_enhanced/`, or citizenfx/rfc#457: a custom MLO instance streamed from a resource ymap crashes Enhanced, and dropping its `DLC_ITYP_REQUEST` line stops the crash (open and triaged as of Oct 2026: check the current status). |
+| Props missing | Archetype from an unloaded interior ytyp (add the itypDep), or a typo in the archetype name. |
+| Magenta or black props in previews only | The texture lives in a shared ytd: `mapscan tex` it and load it for the preview (`gta5-sollumz.md`). |
+| No collision on the pavement or road next to the building | Stock collision stripped by centroid with a margin: clip ground triangles instead (Inside a vanilla building). |
+| An old door, boxes or a wall that isn't yours inside your rooms | A vanilla interior at the same spot, still placed by one of its `_milo_` ymap copies (Inside a vanilla building). |
+| A garage or roller door has no prompt and never opens | Not registered with the DoorSystem at the leaf's world origin (Doors). |
+| Ambient peds or cars spawn inside | Room flags lack Reduce Peds / Reduce Cars (96). |
+
+## Fixing an existing MLO
+
+1. Find the resource (PowerShell `-LiteralPath` for bracketed folders). Diff it against its latest build or staging
+   copy: an old patch zip may hold only part of the map. Save a baseline outside the repo, including any blend you
+   will change.
+2. Reuse measured CodeWalker exports, layout data and existing builders. Record world origin, yaw, footprint, floor,
+   openings, room IDs and portal winding. The HUD shows the player's position, not the camera's.
+3. Keep working entrances and surrounding geometry, and diagnose before changing anything (Symptoms above). For moving
+   panels and windows: separate player containment from interaction rays, check the dynamic object and the static
+   collision in both states, throttle distant work, and clean up on resource stop.
+4. Say "untested in-game" until someone has checked it in game.
 
 ## Packaging
 
