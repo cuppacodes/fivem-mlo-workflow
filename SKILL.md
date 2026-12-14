@@ -60,7 +60,11 @@ hand.
 ## Rooms, portals, entity sets, timecycle
 
 - **Portals** are quads joining two rooms (or a room and limbo). Create them from inside to outside (Sollumz shows an
-  arrow; **Flip Direction** fixes a wrong one). Every room needs a chain of portals out to limbo, or it is never drawn
+  arrow; **Flip Direction** fixes a wrong one). In the ytyp that means corner order: the normal
+  `(c1 - c0) × (c2 - c1)` points from `roomFrom` toward `roomTo` / limbo (v_epsilonism, dons_lc_deli1 16 of 17, most of
+  v_michael's). A script that always orders corners the same way gets half the walls wrong: in one build the back
+  and west windows, wound inward, drew neither side (the street saw through the building, the inside saw sky). Wrong
+  room-to-room winding hides when every shell and prop is in limbo. Every room needs a chain of portals out to limbo, or it is never drawn
   from outside. `numExitPortals` and limbo's `portalCount` = the portals to limbo (v_franklinshouse: 11 of 21).
 - A portal's `attachedObjects` holds what lives in the opening (a door). Mirrors and opaque portals are portal flags.
 - **Entity sets** group optional entities (furniture variants, upgrades). Scripts toggle them with
@@ -133,6 +137,9 @@ Also worth checking (each one has caught a real mistake):
 - **Furniture:** every prop a known vanilla archetype (bbox from `mapscan find`), its rotated bbox inside its room, none
   in a 0.8 m zone in front of a door, no two floor-standing props overlapping (rugs exempt).
 - **Windows:** glass collision in every window portal; window portals are exempt from the open-doorway checks.
+- **Door gaps between two buildings:** a doorway through a party wall leaves a gap between the two rooms' walls, and
+  the stock exterior's party wall runs through it (a black band across the opening in game). The room-volume test
+  misses it: test each gap box too, and cut those faces out of the exterior.
 - **Exterior faces poking into rooms:** vanilla frames reach 2–4 cm behind a facade and show through room walls as
   slivers. Test exterior face vertices against each room volume, and also faces crossing a room with no vertex inside.
 
@@ -153,9 +160,13 @@ Also worth checking (each one has caught a real mistake):
 - Vanilla windows are painted, but the pane is usually its own material and shader. Shop windows have layers (decal,
   fake display boxes, shutters, backing). Probe the faces in the window box, then delete ONLY those materials. Frames
   and reveals stay, so from the street it looks the same.
-- Inside: a hole in the room wall, a reveal from the wall to the old pane plane, a sill, a 1 cm `glass.sps` pane,
+- Inside: a hole in the room wall, a reveal from the wall to the old pane plane, a sill, a 1 cm glass pane,
   shoot-through glass collision with the room's ID, and a portal room → limbo at the wall. Cut the same boxes from the
   lit-window emissive model too, or panes glow at night.
+- Pane shader: `glass_env.sps` as vanilla house windows (v_24_lna_mesh_win1, v_16_lng_mesh_windows): Diffuse
+  `v_glass_d_darkgreen`, Bump `v_glass_s_n`, Spec `rsn_os_v_dirtyglass3_s` (all in `v_24_txd`), bumpiness 0.05,
+  specMapIntMask 1, specularIntensityMult 0.25, specularFalloffMult 300, specularFresnel 0.965. A prop's `glass.sps`
+  (reflectivePower 0.45) looked murky grey from inside.
 - Half-painted windows (a painted blind): the blind is a shallow layer up to ~4 cm in front of the pane in the facade's
   ordinary material. Cut every face wholly inside a slab from pane −3 cm to pane +6 cm, with no material filter, and
   build your own frame. Barred windows: the bars are painted on the pane; cut it and build real bars.
@@ -179,6 +190,8 @@ Also worth checking (each one has caught a real mistake):
   drop unused materials or every exterior texture gets embedded). Move the origin to the panel centre, add an embedded
   bounds box (as prop_com_gar_door_01), and ship it as its own archetype (specialAttribute 5, flags 604110848, the
   exterior's txd). Confirm in game which way the leaf travels.
+- A garage-type leaf opens only through the DoorSystem: register it at the leaf entity's world origin (WHIP:
+  `EnsureDoors`, which gives a garage-sized model the "Open Garage" prompt). Without that it stays shut, with no prompt.
 
 ## Furniture
 
