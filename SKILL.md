@@ -284,6 +284,12 @@ Build into a fresh staging folder. Before packaging, re-diff the live resource a
 concurrent edits. Ship only the changed resource files (verify the contents byte for byte; no build scripts, backups
 or agent files) plus a short in-game checklist. Map resources restart cleanly only on an empty server.
 
+Ship full floor plans with the resource, in a `floorplans/` folder left out of `fxmanifest.lua` (never streamed to
+players), redrawn by the build from the same layout data so they can't go stale. Draw one sheet per level: every
+room with its size, area and ceiling height, doors, windows, outside doors, built-ins, signs, named furniture and
+light symbols, beside a schedule of each room's contents, a key and a scale bar. Add an overview and a README table of
+every room. The plans also catch layout mistakes the checker doesn't know about yet (shelving against a window).
+
 ## In-game test
 
 `fivem-local-harness` skill: restart the server, rejoin, set a fixed time of day, teleport about 1 m above the floor,
