@@ -121,7 +121,9 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
 - Pane shader: `glass_env.sps` as vanilla house windows (v_24_lna_mesh_win1, v_16_lng_mesh_windows): Diffuse
   `v_glass_d_darkgreen`, Bump `v_glass_s_n`, Spec `rsn_os_v_dirtyglass3_s` (all in `v_24_txd`), bumpiness 0.05,
   specMapIntMask 1, specularIntensityMult 0.25, specularFalloffMult 300, specularFresnel 0.965. A prop's `glass.sps`
-  (reflectivePower 0.45) looked murky grey from inside.
+  (reflectivePower 0.45) looked murky grey from inside. **The see-through comes from vertex colour alpha**, not the
+  texture (v_glass_d_darkgreen is an opaque 4×4 dark green): Rockstar's pane has alpha 25/255 on its inside face and
+  101/255 on its outside face. Panes left at alpha 255 render as solid dark green walls.
 - Half-painted windows (a painted blind): the blind is a shallow layer up to ~4 cm in front of the pane in the facade's
   ordinary material. Cut every face wholly inside a slab from pane −3 cm to pane +6 cm, with no material filter, and
   build your own frame. Barred windows: the bars are painted on the pane; cut it and build real bars.
@@ -141,6 +143,10 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
   `attachedObjects`, as v_franklinshouse does.
 - Vanilla swing doors: specialAttribute usually 7 (some are 0), archetype flags 604110848 (Dynamic + Enable Door Physics + Use Ambient Scale) or 67239936 (the same without Ambient Scale: v_franklinshouse's front door), origin at the hinge, leaf along ±x, about
   1.30 × 2.30 m. Scale them (scaleXY / scaleZ) to fit an opening. Note each model's hinge side and bbMin.z.
+- Look at a door's diffuse textures (`mapscan export`) before using it: names say little. v_ilev_ph_door01, picked as
+  a "plain thin door", is Mission Row's metal-and-glass door (see-through into a bathroom). Home interiors:
+  v_ilev_fh_door02 (Franklin's white panelled, sa 7, leaf −x), v_ilev_mm_door (Michael's dark wood, sa 0); staff and
+  service doors: v_ilev_ss_door04 (grey steel, sa 7, leaf −x).
 - Roller or garage door with no vanilla model that fits: cut the panel out of the facade's own faces (keep the box,
   drop unused materials or every exterior texture gets embedded). Move the origin to the panel centre, add an embedded
   bounds box (as prop_com_gar_door_01), and ship it as its own archetype (specialAttribute 5, flags 604110848, the
@@ -165,8 +171,9 @@ only the `CMloInstanceDef` placement is not inverted.
   name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
   render or a ray test can't prove FiveM visibility.
 - **Polymorph** (a free editor with a local API; [references/polymorph.md](references/polymorph.md), client
-  `scripts/pm.py`): open a copy of the gen8 build output over the real street and screenshot it from any camera, or
-  import the MLO's ytyp to list its .ybn collision per material and room ID. It skips .ybn in MAP mode, draws vanilla
+  `scripts/pm.py`): open a copy of the gen8 build output over the real street and screenshot it from any camera,
+  import the MLO's ytyp to list its .ybn collision per material and room ID, or walk every room textured
+  (`scripts/pm_embed.py` + `scripts/pm_walk.py`: import alone shows shared-dictionary textures white). It skips .ybn in MAP mode, draws vanilla
   interiors from the game archives whatever your overrides say, and its `gta.check` only covers scenes built in it:
   it shows you things, the offline checker stays the gate.
 - Removing vanilla props round the site, interior-ytyp archetypes as dependencies, and shaders for custom pieces:
@@ -216,6 +223,7 @@ it a step. Also worth checking (each one has caught a real mistake):
 | An old door, boxes or a wall that isn't yours inside your rooms | A vanilla interior at the same spot, still placed by one of its `_milo_` ymap copies (Inside a vanilla building). |
 | A garage or roller door has no prompt and never opens | Not registered with the DoorSystem at the leaf's world origin (Doors). |
 | Ambient peds or cars spawn inside | Room flags lack Reduce Peds / Reduce Cars (96). |
+| Windows are solid dark green, no view out | glass_env pane with vertex alpha 255: give it Rockstar's 25 inside / 101 outside (Real windows). |
 
 ## Fixing an existing MLO
 

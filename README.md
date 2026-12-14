@@ -1,6 +1,6 @@
 # fivem-mlo-workflow
 
-MLO interiors for FiveM / GTA V Enhanced from code: the ytyp / ybn / placement ymap / _manifest.ymf set with every flag named, rooms, portals, entity sets, collision, cutting doors and windows into vanilla facades, an offline checker, Polymorph driven from scripts to view a resource in its street and an MLO's collision per room ([references/polymorph.md](references/polymorph.md)), and a symptom table.
+MLO interiors for FiveM / GTA V Enhanced from code: the ytyp / ybn / placement ymap / _manifest.ymf set with every flag named, rooms, portals, entity sets, collision, cutting doors and windows into vanilla facades, an offline checker, Polymorph driven from scripts to view a resource in its street, an MLO's collision per room and a textured room-by-room walkthrough ([references/polymorph.md](references/polymorph.md)), and a symptom table.
 
 It is packaged as a [Claude Code](https://claude.com/claude-code) skill: [SKILL.md](SKILL.md) is the full manual, and
 it reads fine as a plain guide too.

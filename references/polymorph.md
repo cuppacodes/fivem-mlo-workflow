@@ -5,7 +5,8 @@ GTA V import/export, a MAP mode that streams the real game world from the GTA in
 scripting API. Free, closed licence: use it as a tool; never copy its code, decompile it or redistribute it.
 
 Use it alongside the build's own checker, not instead of it (When to use it, at the end). `../scripts/pm.py` is the
-shell client used below; the API reference is at the end of this file.
+shell client used below, `pm_embed.py` and `pm_walk.py` the textured room walk; the API reference is at the end of
+this file.
 
 ## Install and connect
 
@@ -109,6 +110,26 @@ app.ImportMlo(r"C:\scratch\mlo_copy\my_int.ytyp")   # drawables, ytd and ybn nex
   `CollisionGroup`, `Drawable`, `Model`, `MloRoom`, `Portal`). Translucent collision layered over itself is hard to
   read in a picture: filter to one room, and measure with your own ray-cast audit for numbers.
 
+## Walk every room, textured (MODEL mode)
+
+ImportMlo reads only the textures embedded in each `.ydr`. Drawables that name a shared dictionary (the archetype's
+`textureDictionary`, Sollumz `embedded = False`: the usual MLO setup) come in white although the game textures them;
+a texture shows only where another imported model happens to embed one of the same name, which makes a half-white
+room look like a texture bug. Vanilla props come textured from the GTA install. For a review:
+
+1. Copy the build's gen8 binaries (before Alchemist) to a scratch folder (for a ytyp with several MLOs, the one-MLO
+   ytyp copy above).
+2. `python -I <skill>/scripts/pm_embed.py <ydr xml dir> <shared .ytd.xml> <scratch>/embed_xml`, then
+   `mapscan xml2bin <scratch>/embed_xml <scratch>`: review-only drawables with their textures embedded, written over
+   the copies. Never ship them.
+3. `ImportMlo`, then `python -I <skill>/scripts/pm_walk.py <shots dir>`: two opposite-corner shots of every room at
+   eye height plus contact sheets of six. `--only <part>` for one room; adjust `--eye` (metres above the room box's
+   bottom) if the shots sit in the floor or the ceiling.
+
+Read every sheet: wrong door or furniture models (a door's name says little: look at its textures), props floating
+or buried, the same room furnished twice, cameras blocked by furniture (a cramped spot in game too), windows and
+mirrors that read wrong.
+
 ## GTA checker
 
 `gta.check` checks a scene authored in Polymorph (shell in limbo, closed inward rooms, overlaps, names, vertex colours,
@@ -122,6 +143,7 @@ dependencies, so it cannot certify an MLO built elsewhere: keep the build's own 
 |---|---|
 | A look at a resource in its real street, without starting FiveM | MAP mode + camera + `shot` |
 | Which room ID each collision piece carries, as a picture | ImportMlo + `scene.list` |
+| Every room's furniture, doors and look, before a game test | the textured walk (`pm_embed.py` + `pm_walk.py`) |
 | Whether peds/cars collide, floors under every room, doors clear | your own ray audit on the ybn XML ([SKILL.md](../SKILL.md), Offline checker) |
 | The truth in game (overrides, gen9, door physics, lighting) | the game (`fivem-local-harness`) |
 | Photo-real render of a Polymorph scene | `render.photo` (needs Blender installed; output in `Pictures\Polymorph`) |
