@@ -16,7 +16,8 @@ Shared GTA facts (Sollumz export, texture dictionaries, previews, gen9, Alchemis
 ## Order of work (never ship a grey box)
 
 **GTA V's own assets first** (`fivem-prop-workflow`): vanilla archetypes as MLO entities, vanilla textures (exterior
-changes reuse the facade's own atlas). New models or textures only when nothing vanilla fits.
+changes reuse the facade's own atlas). New models or textures only when nothing vanilla fits, and those go in a parts
+library repo the build pulls in (`fivem-prop-workflow`, A custom prop).
 
 1. **Layout in plain code:** a spec of rooms, doors and stairs, and a resolver for rooms, portals and stair plans that
    asserts itself. Render plans and an exploded view, and agree them BEFORE building anything in game.
@@ -185,6 +186,10 @@ only the `CMloInstanceDef` placement is not inverted.
   `apa_p_h_acc_artwalls_0N` (framed shirts) have their origin at the back centre and face −y. Hang each piece on a
   room's widest clear wall: 0.3 m from corners, 0.25 m from openings, and nothing within 0.5 m of the wall at the
   canvas's height (a sofa or headboard below it is fine). Use the large size only in big, high rooms.
+- **Built-in pieces** (a bar, fitted units): a freestanding vanilla prop rarely fits a room (the biker clubhouse
+  bar looked shabby mid-room). Build them as room geometry instead: a part that gives axis-aligned boxes with face
+  letters, collision boxes and footprints (plain data, no bpy), turned onto the wall it stands against and fed into
+  the room's mesh, UVs and collision. Keep doorways off its ends: a door that opens onto a bar's end feels wrong.
 - **Skirting:** a 10 cm × 1.5 cm white strip (`mh_v_solidwhite_d`, v_2_txd) round the walls, broken at every
   opening that reaches the floor. Furniture kept 2 cm off the walls clears it.
 
