@@ -295,3 +295,6 @@ every room. The plans also catch layout mistakes the checker doesn't know about 
 `fivem-local-harness` skill: restart the server, rejoin, set a fixed time of day, teleport about 1 m above the floor,
 aim, screenshot. Check at night too (emissives, timecycle), cross every threshold both ways, and rotate fully in each
 room.
+
+Before you hand back or call it done, run the `stop-check` skill (if installed): fix every checker finding, log error
+and defect you saw, or list it as open with a reason and who decides.
