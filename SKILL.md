@@ -1,6 +1,6 @@
 ---
 name: fivem-mlo-workflow
-description: Build or fix a FiveM MLO (custom interior) for GTA V Enhanced from code - Blender + Sollumz to CodeWalker XML, mapscan xml2bin (from fivem-prop-workflow), Alchemist gen8 to gen9, the ytyp / ybn / placement ymap / _manifest.ymf an MLO needs with every flag explained, entity sets, timecycles, occlusion, an offline checker diffed against vanilla, and a symptom table. Use when making or fixing an MLO, interior collision ("peds fall through the floor", invisible walls), portals, rooms, scenery that disappears as the camera turns, players flickering inside, cutting doors or windows into a vanilla facade, an exterior replaced by a same-name ydr, a shared interior texture dictionary, or packaging an MLO change.
+description: Build or fix a FiveM MLO (custom interior) for GTA V Enhanced from code - Blender + Sollumz to CodeWalker XML, mapscan xml2bin (from fivem-prop-workflow), Alchemist gen8 to gen9, the ytyp / ybn / placement ymap / _manifest.ymf an MLO needs with every flag explained, entity sets, timecycles, occlusion, an offline checker diffed against vanilla, Polymorph (molossen/polymorph) driven from scripts to view a resource in its street and an MLO's collision per room, and a symptom table. Use when making or fixing an MLO, interior collision ("peds fall through the floor", invisible walls), portals, rooms, scenery that disappears as the camera turns, players flickering inside, cutting doors or windows into a vanilla facade, an exterior replaced by a same-name ydr, a shared interior texture dictionary, or packaging an MLO change.
 ---
 
 # FiveM MLO workflow (GTA V Enhanced)
@@ -101,8 +101,24 @@ Exterior dressing (a deck, roof props) is ordinary world props: `fivem-prop-work
   name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
   render or a ray test can't prove FiveM visibility.
 - An exterior ydr re-streamed under its vanilla name replaces the vanilla one (this is how doors are cut into a facade).
-  Remove the cut faces from the exterior collision too, from the stock collision ybn, and from occluders. Vehicles
-  collide with a separate `hi@<name>.ybn` (found in a build, not in public docs): strip it too, or cars stop at an invisible wall in front of a garage door.
+  Remove the cut faces from the exterior collision too, from the stock collision ybn (and its `hi@<name>.ybn`
+  twin), and from occluders. Who collides with a child is in its `composite_flags2`, so read it instead of assuming:
+  `PED` = peds, `VEHICLE_BVH` / `VEHICLE_NOT_BVH` = cars, `MAP_WEAPON` only = bullets and the camera. At one Vinewood
+  site the stock `hw1_01_0.ybn` carried peds and cars and `hi@hw1_01_0.ybn` only weapons and camera.
+- **Strip by clipping, not by centroid.** Deleting every stock triangle whose centre falls in the footprint (plus a
+  margin) took the pavement and kerb round the building with it (no collision in front of a shop). Clip ground
+  triangles (normal z > ~0.45, low z) against each ground-floor room outline and keep the pieces outside; delete
+  only walls and roofs by centroid. Then compare the outside ground with vanilla's: a ray grid round the site, peds
+  and cars separately, flagged where the ground is gone or drops more than 15 cm.
+- **A vanilla interior at the same spot** (the shell you reuse often had one) can be placed by several ymaps: the
+  base `<area>_interior_<mlo>_milo_.ymap` and DLC copies (`hei_…`, patchday ones). Empty every copy (an override
+  under the same name with `<entities />`), or its door and its box-pile collision stay inside your rooms ("the old
+  door shows when mine opens"). `mapscan find` the `_milo_` name to list them all.
+- **Polymorph** ([references/polymorph.md](references/polymorph.md), client `scripts/pm.py`): a free editor with a
+  local API. Use it to look at a stream folder over the real street without starting the game, and to import an
+  MLO's ytyp and list its .ybn collision per material and room ID. It does not load .ybn in MAP mode, it draws
+  vanilla interiors from the game archives regardless of your overrides, and its checker only covers scenes built in
+  it: keep the offline checker below as the gate.
 - Removing vanilla props round the site, interior-ytyp archetypes as dependencies, and shaders for custom pieces:
   `fivem-prop-workflow`.
 
@@ -137,6 +153,10 @@ Also worth checking (each one has caught a real mistake):
 - **Furniture:** every prop a known vanilla archetype (bbox from `mapscan find`), its rotated bbox inside its room, none
   in a 0.8 m zone in front of a door, no two floor-standing props overlapping (rugs exempt).
 - **Windows:** glass collision in every window portal; window portals are exempt from the open-doorway checks.
+- **Outside ground and thresholds** (world space, every source together: stock, `hi@`, neighbours' ybns that reach
+  the site, exterior, MLO): rays down on a grid round the site, compared with vanilla's own collision; rays along
+  every street door from 0.5 m outside to 1.2 m inside, flagging a step up of more than 0.3 m for peds or 0.15 m for
+  cars (garage doors only). A lone sliver from a door leaf's own bound is noise: compare with both neighbours.
 - **Door gaps between two buildings:** a doorway through a party wall leaves a gap between the two rooms' walls, and
   the stock exterior's party wall runs through it (a black band across the opening in game). The room-volume test
   misses it: test each gap box too, and cut those faces out of the exterior.
@@ -189,7 +209,8 @@ Also worth checking (each one has caught a real mistake):
 - Roller or garage door with no vanilla model that fits: cut the panel out of the facade's own faces (keep the box,
   drop unused materials or every exterior texture gets embedded). Move the origin to the panel centre, add an embedded
   bounds box (as prop_com_gar_door_01), and ship it as its own archetype (specialAttribute 5, flags 604110848, the
-  exterior's txd). Confirm in game which way the leaf travels.
+  exterior's txd). Confirm in game which way the leaf travels. Sollumz's specialAttribute enum: 5 garage door,
+  7 normal door, 8 sliding door, 9 barrier, 10 vertical sliding door, 12 rail-crossing door, 14 single-axis rotation.
 - A garage-type leaf opens only through the DoorSystem: register it at the leaf entity's world origin (WHIP:
   `EnsureDoors`, which gives a garage-sized model the "Open Garage" prompt). Without that it stays shut, with no prompt.
 
