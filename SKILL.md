@@ -190,6 +190,12 @@ only the `CMloInstanceDef` placement is not inverted.
   bar looked shabby mid-room). Build them as room geometry instead: a part that gives axis-aligned boxes with face
   letters, collision boxes and footprints (plain data, no bpy), turned onto the wall it stands against and fed into
   the room's mesh, UVs and collision. Keep doorways off its ends: a door that opens onto a bar's end feels wrong.
+- **Signs and other artwork:** vanilla signage carries real store names. Build sign boards as built-in pieces, with
+  the artwork as your own texture in the MLO's shared dictionary: a DXT1 dds with its mip chain, and a ytd `<Item>`
+  written by hand (Name, Usage DIFFUSE, Width, Height, MipLevels, Format D3DFMT_DXT1, FileName); `mapscan xml2bin` and
+  Alchemist take it. UVs span the whole image on each artwork face, with u along up x normal, so both faces of a hung
+  board read the right way round. Hang boards about 2.6 m up on thin rods to the ceiling, and check that none covers an
+  opening or runs into a prop.
 - **Skirting:** a 10 cm × 1.5 cm white strip (`mh_v_solidwhite_d`, v_2_txd) round the walls, broken at every
   opening that reaches the floor. Furniture kept 2 cm off the walls clears it.
 
@@ -199,6 +205,8 @@ only the `CMloInstanceDef` placement is not inverted.
   `near` for what a site already has, `xml2bin` / `bin2xml` (no game needed).
 - Blender + Sollumz → CodeWalker XML → `mapscan xml2bin` → gen8 → Alchemist → gen9 in `stream_enhanced/`. Sollumz 2.8+
   can also write binaries directly (`gta5-sollumz.md`).
+- Alchemist's bulk run has hung on a single file with no error: run it under a timeout, then convert any file
+  missing from the output folder on its own.
 - Keep `stream_enhanced`, the ytyp registration and `_manifest.ymf` consistent, and recheck dependencies whenever a
   name changes. Reopen the converted binaries to check room attachments, portal counts and sightlines: a Blender
   render or a ray test can't prove FiveM visibility.
