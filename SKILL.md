@@ -178,7 +178,9 @@ only the `CMloInstanceDef` placement is not inverted.
   downlight `apa_mp_h_ceiling_light_02` has 7, so a house full of them adds over a thousand light entities to the
   MLO's own lights. Light the rooms with the MLO's lights and dress the ceilings with light-free fittings, each
   topped 3 mm under the ceiling (z = ceiling − bbMax.z − 0.003). Examples: `v_med_cor_downlight` (0.33 m, flush),
-  `ch_prop_ch_lamp_ceiling_03a` (0.73 × 1.47 m panel), `v_ind_v_recycle_lamp1` (1.65 m strip).
+  `ch_prop_ch_lamp_ceiling_03a` (0.73 × 1.47 m panel), `v_ind_v_recycle_lamp1` (1.65 m strip). A light with no ceiling
+  over it (a stair's half landing) gets a wall lamp beside it: `ch_prop_ch_lamp_wall_01a` (0.42 × 0.20 m, light-free,
+  back at local x 0, so heading 90 on a north wall).
 - **Wall art:** `apa_mp_h_acc_artwalll_0N` (2.25 × 2.32 m), `apa_mp_h_acc_artwallm_0N` (1.37 × 1.36 m) and
   `apa_p_h_acc_artwalls_0N` (framed shirts) have their origin at the back centre and face −y. Hang each piece on a
   room's widest clear wall: 0.3 m from corners, 0.25 m from openings, and nothing within 0.5 m of the wall at the
