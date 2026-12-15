@@ -161,6 +161,12 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
   sliding door, 12 rail-crossing door, 14 single-axis rotation.
 - A garage-type leaf opens only through the DoorSystem: register it at the leaf entity's world origin (WHIP:
   `EnsureDoors`, which gives a garage-sized model the "Open Garage" prompt). Without that it stays shut, with no prompt.
+- **A roller leaf swings OUT over the pavement** (top hinge; the free edge rises as it goes out), so whatever stands in
+  front of it and under ~1.5 m blocks it: the leaf creeps (open ratio 0.05, then 0.1) or stops partway. One game test
+  found a vanilla dumpster 0.6 m out, a bollard standing inside the leaf's width, and rubbish piles. Find the blocker
+  by locking the door and reading its open ratio as it closes: it stops where the leaf lands on the obstacle (a free
+  edge H·sin θ out and H·(1 − cos θ) high). Clear the arc in the facade's own ymaps (remove props in the swing, move a
+  bollard to the leaf's edge; `fivem-prop-workflow`, Removing vanilla props).
 
 ## Stairs
 
