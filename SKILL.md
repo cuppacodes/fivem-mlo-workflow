@@ -25,6 +25,8 @@ library repo the build pulls in (`fivem-prop-workflow`, A custom prop).
    asserts itself. Render plans and an exploded view, and agree them BEFORE building anything in game.
 2. **Real rooms:** floor, walls with door holes, ceiling, jambs, stairs, lights, vanilla textures. Render every room
    and look at the renders, and at the build in its street (Polymorph, Toolchain), before any game test.
+   Turn on backface culling for every material in those renders: Blender draws both sides, the game does not, so an
+   inside-out pipe or wall looks fine in the preview and cut open in game.
 3. **Offline checker** must pass (below), then ONE game test covering everything. Streamed maps need a server restart
    and a rejoin. Game tests are expensive; building is cheap.
 
@@ -75,8 +77,15 @@ hand.
   `GetInteriorAtCoords`.
 - **Timecycle:** each room names a timecycle modifier (lighting and colour grade inside). Use a vanilla interior one
   that fits (copy it from a similar vanilla interior with `mapscan arch`).
+- **Rain under a glass roof:** rain fell through the glass roof of an open-sided MLO although the game had the player in
+  the right, ready room. What stopped it: an ordinary world entity with one opaque, up-facing, single-sided sheet inside
+  the thickness of the glass (no collision, no shadows). It is invisible from below; from above the roof reads as tinted.
 - **Occluders:** world occluders (box or model) in the area's ymaps can hide your interior or the street behind it.
   Edit them locally, only where measured blockers are.
+  A box occluder is rotated and packed: centre and size are in quarter metres, `cos_z` / `sin_z` are the yaw scaled by
+  16384. Test its turned outline for overlap with your rooms, not its centre. The same occluder ymap exists in several
+  copies (base, `hei_`, `lr_`, `bkr_`, patchday): edit every copy the game may load. When a neighbour's box only dips
+  into an underground room, raise its bottom instead of deleting it.
 
 ## Collision
 
@@ -108,10 +117,31 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
   took the pavement and kerb with it (no collision in front of the shop). Clip ground triangles (normal z > ~0.45,
   near street level) against each ground-floor room outline, chamfers included, and keep the pieces outside; delete
   walls and roofs by centroid. The outside-ground check (Offline checker) proves it.
+  Find what is in the way by overlap too: one building's floor was a single slab box over its whole footprint, whose
+  centre was nowhere near the new stairwell, so a centre probe missed it. Replace such a box with smaller boxes round
+  the hole.
 - **A vanilla interior at the same spot** (reused shells often had one, e.g. v_epsilonism in hw1_01). Several ymaps
   can place it: the base `<area>_interior_<mlo>_milo_.ymap` and DLC copies (`hei_…`, patchday). Emptying only the
   `hei_` copy left its door and box-pile collision inside the new rooms in one build ("the old door shows when mine
   opens"). `mapscan find` the `_milo_` name and override every copy with `<entities />`.
+
+**Don't round-trip a vanilla exterior through Blender when you only need a hole in it.** Importing and re-exporting one
+building with Sollumz rebuilt all 26 of its shaders (file +15 %), and Enhanced crashed on spawn near it. The same opening
+made by editing the files in place, without Blender (szio, the library Sollumz ships with: `try_load_asset`, drop the
+two triangles of the painted door and the one collision box behind it, save), loaded fine. Afterwards compare the edited
+file with the original: everything but the cut must be equal.
+
+**Seeing through the cut.** Vanilla walls are hollow single-sided shells and the game culls back faces, so every raw cut
+edge is a slot to the sky:
+
+- Line the opening from the facade back to your inside wall, and put a back plate behind the facade plane, wider and
+  taller than the hole, with only the doorway open in it.
+- The game clips the interior to the portal. A door portal exactly the size of the hole showed a sliver of sky along its
+  top: make it ~0.2 m larger on each side and at the top, a few cm in front of the facade.
+- From inside the MLO the street is only drawn beyond the door portal. Anything seen from inside (door stops, the lining
+  of the doorway) must belong to the interior, even if the frame round it is an exterior model.
+- A painted door in a recess: replace the whole back panel of the recess with your frame. A standard door cut into the
+  middle of it looks pasted on.
 
 ## Real windows in a vanilla facade
 
@@ -174,6 +204,9 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
 
 - Each flight: solid steps (a tread and a riser per step) over a sloped soffit, and one `stairs` ramp in collision
   from the first nosing to the landing.
+- Vanilla sizes (measured on stairs from 388 vanilla ybns): riser 0.20 m, tread 0.30 m, width 1.8 to 3.1 m. Vanilla
+  collision is one box per step, each with the `stairs` material flag. A ramp without
+  that flag makes the ped walk it as a slope.
 - Stacked dogleg stairs: a closed spine wall between the two flights, from the floor to the next landing. Where one
   storey's half landing is deeper than the one below, raise the spine below to the underside of that landing.
   Otherwise it leaves a ledge and an open slot that read as a broken corner.
@@ -281,7 +314,12 @@ it a step. Also worth checking (each one has caught a real mistake):
 | Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
 | Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
 | Enhanced client crash near the MLO | > 127 geometries in a model, gen8 files in `stream_enhanced/`, or citizenfx/rfc#457: a custom MLO instance streamed from a resource ymap crashes Enhanced, and dropping its `DLC_ITYP_REQUEST` line stops the crash (open and triaged as of Oct 2026: check the current status). |
+| Enhanced client crash the moment the MLO is created (on join or approach) | No `_manifest.ymf`, or one without the MLO's `Interiors` entry and both dependencies (File set). In one build five crashes in a row were a null write at the same address while creating the interior instance; adding the manifest ended them. Dumps: `%APPDATA%\FiveM for GTAV Enhanced\gta5enhanced\crashes`. |
+| Enhanced client crash on spawn near an edited vanilla building | The building was re-exported through Blender: edit the file in place (Inside a vanilla building). |
+| A thin line of sky or street at a door or along a cut | Portal as small as the hole, a raw cut edge, or a door stop that belongs to the exterior (Seeing through the cut). |
 | Props missing | Archetype from an unloaded interior ytyp (add the itypDep), or a typo in the archetype name. |
+| Rain inside, under a glass roof | Glass does not stop rain: add an opaque up-facing sheet as a world entity (Rooms, portals, entity sets, timecycle). |
+| Walking a staircase looks like walking a slope | Stair collision without the `stairs` flag (Stairs). |
 | Magenta or black props in previews only | The texture lives in a shared ytd: `mapscan tex` it and load it for the preview (`gta5-sollumz.md`). |
 | No collision on the pavement or road next to the building | Stock collision stripped by centroid with a margin: clip ground triangles instead (Inside a vanilla building). |
 | An old door, boxes or a wall that isn't yours inside your rooms | A vanilla interior at the same spot, still placed by one of its `_milo_` ymap copies (Inside a vanilla building). |
