@@ -13,6 +13,8 @@ Shared GTA facts (Sollumz export, texture dictionaries, previews, gen9, Alchemis
 `references/gta5-sollumz.md`. Props (vanilla first, mapscan, custom archetypes, placement, removal, shaders):
 `fivem-prop-workflow`. Test in game with the `fivem-local-harness` skill.
 
+**Texture cap (user rule, every asset): no texture you ship is larger than 1024x1024.** Get sharpness from a densely packed atlas (pack by part shape, share mirrored halves, leave no empty space), never from a bigger file.
+
 ## Order of work (never ship a grey box)
 
 **GTA V's own assets first** (`fivem-prop-workflow`): vanilla archetypes as MLO entities, vanilla textures (exterior
