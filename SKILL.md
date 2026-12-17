@@ -31,6 +31,9 @@ library repo the build pulls in (`fivem-prop-workflow`, A custom prop).
    and look at the renders, and at the build in its street (Polymorph, Toolchain), before any game test.
    Turn on backface culling for every material in those renders: Blender draws both sides, the game does not, so an
    inside-out pipe or wall looks fine in the preview and cut open in game.
+   Light interior renders with lamps, not only the sun and world. If every face has the same grey material, one
+   flat-lit tone hides the walls' corners and joins (the frame looks blank), and a sunlit reveal or sill looks like a
+   stray wedge of geometry. Before you call a patch a defect, ray-cast its pixel to find the face it really is.
 3. **Offline checker** must pass (below), then ONE game test covering everything. Streamed maps need a server restart
    and a rejoin. Game tests are expensive; building is cheap.
 
