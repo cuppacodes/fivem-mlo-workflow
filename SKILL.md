@@ -258,6 +258,12 @@ only the `CMloInstanceDef` placement is not inverted.
   can also write binaries directly (`gta5-sollumz.md`).
 - Alchemist's bulk run has hung on a single file with no error: run it under a timeout, then convert any file
   missing from the output folder on its own.
+- A collision GeometryBVH child holds at most 32767 primitives: Alchemist refuses more (error 1289,
+  BOUND_GEOM_TOO_MANY_PRIMITIVES_FOR_BVH) and still writes the file, 0 bytes. Split big collision into children
+  (one per level), and fail the build on any 0-byte output or "with errors" in Alchemist's log, not only on a count.
+- Shells, floors and glass can be written straight to ydr XML from code (no Blender): copy the shader blocks
+  (`default.sps`, `glass_env.sps`) and vertex layouts from an exported vanilla interior, UVs by face axis, and read
+  the XML back for the preview renders so the writer itself is what you look at.
 - A resource under `[maps]` has glob brackets in its path: `glob.glob` on it silently matches nothing. Wrap the
   folder in `glob.escape`.
 - Keep `stream_enhanced`, the ytyp registration and `_manifest.ymf` consistent, and recheck dependencies whenever a
