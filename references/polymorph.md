@@ -81,6 +81,10 @@ print(poly.get("status"))                           # "<n> .ymap, <n> .ytyp (<n>
 - **Not loaded in MAP mode:** `.ybn` (no collision at all), `.ymf`, entity-set entities, room/portal outlines.
 - Observed: a vanilla interior stayed drawn even with its `_milo_` ymap overridden by an emptied copy in the folder.
   MAP mode's world comes from the game archives; do not use it to judge whether an override works in game.
+- Observed: a re-streamed vanilla exterior (same-name `.ydr` with a window and door cut, in the folder) was still
+  drawn from the archives, uncut; `scene.list` with its name returned nothing. Judge facade cuts in a Blender render
+  of the edited XML (backface culling on), and use MAP mode for the street around them. The building's separate
+  `_dtl` detail models (shutters, railings, trims) also sit in the opening: cut or re-stream those too.
 - Time and weather: `app.Hour = System.Single(22)`; `app.Settings.MapWeather = "Rain"` (live only; `Settings.Save()`
   persists, so don't).
 - Close without saving: `poly.invoke("CloseStreamFolder")`, then `app.SetMapMode(False)`.
