@@ -23,6 +23,10 @@ library repo the build pulls in (`fivem-prop-workflow`, A custom prop).
 
 1. **Layout in plain code:** a spec of rooms, doors and stairs, and a resolver for rooms, portals and stair plans that
    asserts itself. Render plans and an exploded view, and agree them BEFORE building anything in game.
+   Plan for the third-person camera, not real life: a three-floor house planned at real-world sizes (1.5 m halls,
+   closets, a 3.5 m stair core, 11-13 rooms a floor) was rejected after one walk: rooms felt too small to use and doors
+   could not swing open. Vanilla door leaves are 1.25-1.30 m wide, so the resolver must assert each leaf's swing arc is
+   clear of walls, other leaves, stairs and built-ins, and the plan should draw those arcs. Fewer, bigger rooms.
 2. **Real rooms:** floor, walls with door holes, ceiling, jambs, stairs, lights, vanilla textures. Render every room
    and look at the renders, and at the build in its street (Polymorph, Toolchain), before any game test.
    Turn on backface culling for every material in those renders: Blender draws both sides, the game does not, so an
