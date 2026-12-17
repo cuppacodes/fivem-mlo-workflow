@@ -127,6 +127,12 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
   Find what is in the way by overlap too: one building's floor was a single slab box over its whole footprint, whose
   centre was nowhere near the new stairwell, so a centre probe missed it. Replace such a box with smaller boxes round
   the hole.
+  **Every primitive type, not just triangles.** A vanilla ybn holds `<Box>`, `<Sphere>`, `<Capsule>` and `<Cylinder>`
+  items next to its `<Triangle>`s: `ch2_05e_0` has 1,098 Boxes. A cut and its gates that only parse `<Triangle>` pass
+  while a Box still blocks the doorway, or a METAL_GRILLE Box (the railing bars) blocks a gate cut through a wall.
+  The cut, the walk-path rays, the poke check and the stock-collision check must all handle every type. Prove each
+  gate fails on the uncut vanilla file. Also check that the **shipped gen9** ybn still has the glass material on a
+  shoot-through pane, not just the source XML: one build lost it in conversion.
 - **A vanilla interior at the same spot** (reused shells often had one, e.g. v_epsilonism in hw1_01). Several ymaps
   can place it: the base `<area>_interior_<mlo>_milo_.ymap` and DLC copies (`hei_…`, patchday). Emptying only the
   `hei_` copy left its door and box-pile collision inside the new rooms in one build ("the old door shows when mine
