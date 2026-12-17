@@ -323,6 +323,27 @@ it a step. Also worth checking (each one has caught a real mistake):
   the pane plane, skipping glass and back faces; a ray that reaches the sky after crossing the facade's street face
   from behind, more than 2 cm outside the opening, is a slot the player sees.
 
+Blind DeepSeek reviews of four facade-cut builds (Vinewood walk-ins, 2026-12-17) each found something the builder's
+own passing gates missed. Gate these too:
+
+- **The `hi@` twin** (weapons and camera only) cut at every opening and across the room volume. When it's left whole,
+  bullets stop at the "shoot-through" glass and the camera bumps into invisible walls inside the room. Three of four
+  builds missed it.
+- **Occluders** (the area's `*_occl*` ymaps: box occluders and occlude models) over the room or the openings get
+  removed or split. If they're left, the room or the street seen through a window drops out.
+- **World entities** (vanilla doors, plants, planters, props from the area's ymaps) inside the room or in the walk
+  path. Cutting only their collision leaves a solid-looking hedge players walk through. A vanilla door at the porch
+  you reuse has to go.
+- **Glass and geometry gates read the index buffer**, not the vertex list. One window had vertices but no triangles,
+  so no glass, and another was drawn twice (z-fighting).
+- **The shipped files**, not only the source XML: the manifest's `itypDepArray` has every ytyp an entity needs (for
+  example the door's `v_lev_doors` or `int_lev_des`), and the converted ybn keeps its material flags. `GLASS` is not a
+  CodeWalker flag: use `FLAG_SEE_THROUGH, FLAG_SHOOT_THROUGH`.
+- **Entity attachments:** the door goes in its portal's `attachedObjects`, the light fittings in their room's, never
+  in limbo's.
+- **A visible step or threshold has collision under it.**
+- **DESIGN notes match the build that ships.**
+
 ## Symptoms → causes
 
 | In game | Usual cause |
