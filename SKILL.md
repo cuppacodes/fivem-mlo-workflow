@@ -137,6 +137,10 @@ Most MLOs go into an existing exterior. Three things of the old building stay in
   can place it: the base `<area>_interior_<mlo>_milo_.ymap` and DLC copies (`hei_…`, patchday). Emptying only the
   `hei_` copy left its door and box-pile collision inside the new rooms in one build ("the old door shows when mine
   opens"). `mapscan find` the `_milo_` name and override every copy with `<entities />`.
+  **That removes its entities, not its interior:** the game still knows the old interior from its proxy and loads its
+  collision. In one build its floor slab and a box blocked an office door both ways and made the floor count as outside,
+  with every ymap copy empty. Switch it off from a client script: `DisableInterior(id, true)` (id from `GetInteriorAtCoords`
+  at its own origin), restored on resource stop. Check by casting rays down in game, with it on and off.
 
 **Don't round-trip a vanilla exterior through Blender when you only need a hole in it.** Importing and re-exporting one
 building with Sollumz rebuilt all 26 of its shaders (file +15 %), and Enhanced crashed on spawn near it. The same opening
@@ -350,6 +354,8 @@ own passing gates missed. Gate these too:
 |---|---|
 | Peds or cars fall through the floor | Composite flags empty, or a ybn not named in `physicsDictionary` / `physicsDictionaries` / the manifest `Interiors`. |
 | Inside looks like outside (street through walls, exterior back faces) | Collision `room_id` 0 under your feet. |
+| You walk or shoot straight through your own added wall, column or tower | Collision triangles are one-sided in game: yours face inward. Polygon outlines from shapely's `buffer(0)` are clockwise, so an extrusion made from them is inside out. `orient()` the outline first, assert each closed part's signed volume is positive, and make the offline rays ignore back faces. |
+| A roof feature (tower, sign, deck) vanishes in test shots | A scripted fixed camera on an MLO's roof can count as inside the interior. Judge the roof with the normal player camera. |
 | Invisible wall | Exterior or stock collision still covers the opening (check every child's flags, `hi@` included); a room footprint bigger than the shell (the exterior's wall is inside the room); embedded prop collision; a door with no swing room. |
 | Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
 | Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
