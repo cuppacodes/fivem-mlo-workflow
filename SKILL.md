@@ -356,6 +356,7 @@ own passing gates missed. Gate these too:
 | Inside looks like outside (street through walls, exterior back faces) | Collision `room_id` 0 under your feet. |
 | You walk or shoot straight through your own added wall, column or tower | Collision triangles are one-sided in game: yours face inward. Polygon outlines from shapely's `buffer(0)` are clockwise, so an extrusion made from them is inside out. `orient()` the outline first, assert each closed part's signed volume is positive, and make the offline rays ignore back faces. |
 | A roof feature (tower, sign, deck) vanishes in test shots | A scripted fixed camera on an MLO's roof can count as inside the interior. Judge the roof with the normal player camera. |
+| Built-ins or plants on an open roof vanish with the normal camera too | Limbo entities draw only while one of the MLO's portals is on screen. Put everything on an open roof in a plain world ymap, not in the MLO. |
 | Invisible wall | Exterior or stock collision still covers the opening (check every child's flags, `hi@` included); a room footprint bigger than the shell (the exterior's wall is inside the room); embedded prop collision; a door with no swing room. |
 | Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
 | Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
@@ -364,6 +365,10 @@ own passing gates missed. Gate these too:
 | Enhanced client crash on spawn near an edited vanilla building | The building was re-exported through Blender: edit the file in place (Inside a vanilla building). |
 | A thin line of sky or street at a door or along a cut | Portal as small as the hole, a raw cut edge, or a door stop that belongs to the exterior (Seeing through the cut). |
 | Props missing | Archetype from an unloaded interior ytyp (add the itypDep), or a typo in the archetype name. |
+| Some plants never show | `grass_batch` shader (many `h4_prop_grass_*`, `h4_prop_bush_ear/fern/mang/seagrape_*`): Enhanced doesn't draw it on a single prop. Alchemist drops those from a ymap ("Removing prop … uses batch shader") but says nothing for a ytyp: fail the build on both. |
+| A player standing in a fire burns to death | `prop_beach_fire` and `ent_amb_beach_campfire` set players alight. `ent_amb_int_fireplace_sml` over plain logs (`prop_log_01` scaled) does no harm. |
+| A step or short flight reads as a broken floor | A patterned floor texture carried over the treads hides their edges. Give treads a plain material. |
+| After a short teleport between rooms the wrong room, or none, is drawn | The room changes when a portal is crossed. Test artefact: teleport to the street first, wait 2 s, then into the room. |
 | Rain inside, under a glass roof | Glass does not stop rain: add an opaque up-facing sheet as a world entity (Rooms, portals, entity sets, timecycle). |
 | Walking a staircase looks like walking a slope | Stair collision without the `stairs` flag (Stairs). |
 | Magenta or black props in previews only | The texture lives in a shared ytd: `mapscan tex` it and load it for the preview (`gta5-sollumz.md`). |
