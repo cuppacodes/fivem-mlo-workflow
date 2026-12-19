@@ -93,6 +93,14 @@ hand.
   16384. Test its turned outline for overlap with your rooms, not its centre. The same occluder ymap exists in several
   copies (base, `hei_`, `lr_`, `bkr_`, patchday): edit every copy the game may load. When a neighbour's box only dips
   into an underground room, raise its bottom instead of deleting it.
+  **A box standing in your building also hides the world seen from inside**, through your windows: the street drops out
+  as the player turns. Two resources that stream the same occluder ymap: the later resource name wins, so ship one
+  merged copy in both. Proof in game: same camera with and without `DisableOcclusionThisFrame()` each frame; anything
+  that only shows without occlusion was wrongly hidden. Take such pairs with the game in front and no other load on
+  the PC, or the camera drifts between the pictures and every edge reads as a fault.
+- **Every pane you can see light or shapes through needs a portal**, frosted ones too, or what is behind it pops.
+- **Light cut-off (culling) planes:** never level with a floor. The floor then flickers in jagged patches as the camera
+  moves, at night most of all. End the plane a few cm inside the slab and assert it against every floor height.
 
 ## Collision
 
@@ -359,6 +367,10 @@ own passing gates missed. Gate these too:
 | Built-ins or plants on an open roof vanish with the normal camera too | Limbo entities draw only while one of the MLO's portals is on screen. Put everything on an open roof in a plain world ymap, not in the MLO. |
 | Invisible wall | Exterior or stock collision still covers the opening (check every child's flags, `hi@` included); a room footprint bigger than the shell (the exterior's wall is inside the room); embedded prop collision; a door with no swing room. |
 | Walls or a whole group of props vanish as the camera turns | Wrong room attachment (they share one), portal winding or count, a missing portal chain to limbo, or an occluder. Test sightlines through two windows, and views facing away from every portal. |
+| The street, buildings or garden behind your windows vanish as the camera turns | A world occluder box inside your building, another resource's copy of that occluder ymap winning, or a see-through pane without a portal (Rooms, portals, entity sets, timecycle). |
+| A closed glass door shows plain sky | Portal flag 64 (Hide When Door Closed) on a glazed doorway. Keep it for solid doors and rollers only. |
+| A bright line of sky under a closed outer door or roller, seen from inside | The outside model's sill isn't drawn through the portal: give the interior its own threshold up to the portal. |
+| A floor flickers in jagged patches when the camera moves | A light's culling plane exactly level with the floor (Rooms, portals, entity sets, timecycle), or coplanar faces. |
 | Players or objects flicker inside the MLO | Interior proxy order. An `INTERIOR_PROXY_ORDER_FILE` data file is the known fix (community docs: verify on your build). |
 | Enhanced client crash near the MLO | > 127 geometries in a model, gen8 files in `stream_enhanced/`, or citizenfx/rfc#457: a custom MLO instance streamed from a resource ymap crashes Enhanced, and dropping its `DLC_ITYP_REQUEST` line stops the crash (open and triaged as of Oct 2026: check the current status). |
 | Enhanced client crash the moment the MLO is created (on join or approach) | No `_manifest.ymf`, or one without the MLO's `Interiors` entry and both dependencies (File set). In one build five crashes in a row were a null write at the same address while creating the interior instance; adding the manifest ended them. Dumps: `%APPDATA%\FiveM for GTAV Enhanced\gta5enhanced\crashes`. |
