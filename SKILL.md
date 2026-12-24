@@ -377,7 +377,7 @@ own passing gates missed. Gate these too:
 | Enhanced client crash on spawn near an edited vanilla building | The building was re-exported through Blender: edit the file in place (Inside a vanilla building). |
 | A thin line of sky or street at a door or along a cut | Portal as small as the hole, a raw cut edge, or a door stop that belongs to the exterior (Seeing through the cut). |
 | Props missing | Archetype from an unloaded interior ytyp (add the itypDep), or a typo in the archetype name. |
-| Some plants never show | `grass_batch` shader (many `h4_prop_grass_*`, `h4_prop_bush_ear/fern/mang/seagrape_*`): Enhanced doesn't draw it on a single prop. Alchemist drops those from a ymap ("Removing prop … uses batch shader") but says nothing for a ytyp: fail the build on both. |
+| Some plants never show | `grass_batch` shader (many `h4_prop_grass_*`, `h4_prop_bush_ear/fern/mang/seagrape_*`): Enhanced doesn't draw it on a single prop. Alchemist drops those from a ymap ("Removing prop … uses batch shader") but says nothing for a ytyp: fail the build on both. They are not harmless: seven of them in a ymap crashed the client (`nvwgf2umx.dll`) when the map came into range a second time. |
 | A player standing in a fire burns to death | `prop_beach_fire` and `ent_amb_beach_campfire` set players alight. `ent_amb_int_fireplace_sml` over plain logs (`prop_log_01` scaled) does no harm. |
 | A step or short flight reads as a broken floor | A patterned floor texture carried over the treads hides their edges. Give treads a plain material. |
 | After a short teleport between rooms the wrong room, or none, is drawn | The room changes when a portal is crossed. Test artefact: teleport to the street first, wait 2 s, then into the room. |
